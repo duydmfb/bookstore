@@ -19,7 +19,7 @@ public class SachResponse {
     private String tacGia;
     private String moTa;
     private String hinhAnh;
-    private BigDecimal giaGoc;
+    private BigDecimal gia;
     private BigDecimal giaSauGiam;
     private boolean conHang;
 
@@ -29,7 +29,7 @@ public class SachResponse {
         this.tacGia = sach.getTacGia();
         this.moTa = sach.getMoTa();
         this.hinhAnh = sach.getHinhAnh();
-        this.giaGoc = sach.getGiaGoc();
+        this.gia = sach.getGia();
         this.conHang = sach.getSoLuongTonKho() > 0;
         this.giaSauGiam= giaSauGiam;
     }

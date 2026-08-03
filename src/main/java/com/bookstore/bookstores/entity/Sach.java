@@ -19,10 +19,15 @@ public class Sach {
     private Long id;
     private String tenSach;
     private String tacGia;
-    private BigDecimal giaGoc;
-    private int phanTramGiamGia;
+    @Column(precision = 12, scale = 0)
+    private BigDecimal gia;
     private int soLuongTonKho;
     private String moTa;
     private String hinhAnh;
     private boolean active;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "khuyen_mai_id") // Cho phép NULL (Sách nào không giảm giá thì khuyen_mai_id = NULL)
+    private KhuyenMai khuyenMai;
+
+
 }

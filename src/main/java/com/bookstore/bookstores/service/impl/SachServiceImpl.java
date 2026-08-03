@@ -3,11 +3,14 @@ package com.bookstore.bookstores.service.impl;
 import com.bookstore.bookstores.dto.request.SachRequest;
 import com.bookstore.bookstores.dto.request.SachUpdateRequest;
 import com.bookstore.bookstores.dto.response.SachResponse;
+import com.bookstore.bookstores.entity.KhuyenMai;
 import com.bookstore.bookstores.entity.Sach;
 import com.bookstore.bookstores.exception.ResourceNotFoundException;
+import com.bookstore.bookstores.repository.ChiTietDonHangRepository;
 import com.bookstore.bookstores.repository.SachRepository;
 import com.bookstore.bookstores.service.ISachService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,20 +23,26 @@ public class SachServiceImpl implements ISachService {
     // public SachController(SachService sachService) {
     //     this.sachService = sachService;
     // }
-    private final SachRepository sachRepository;
 
-    // Constructor Injection chuẩn
-    public SachServiceImpl(SachRepository sachRepository) {
+    private final SachRepository sachRepository;
+    private final ChiTietDonHangRepository chiTietDonHangRepository;
+
+    // Constructor Injection
+    public SachServiceImpl(SachRepository sachRepository, ChiTietDonHangRepository chiTietDonHangRepository) {
         this.sachRepository = sachRepository;
+        this.chiTietDonHangRepository = chiTietDonHangRepository;
     }
+
+    @Transactional(readOnly = true)
     @Override
     public List<SachResponse> danhSachSach() {
-        return sachRepository.findAll()
+        return sachRepository.findByActiveTrue()
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     @Override
     public SachResponse timIdSach(Long id) {
         Sach sach = sachRepository.findById(id)
@@ -41,15 +50,14 @@ public class SachServiceImpl implements ISachService {
         return toResponse(sach); // Map từ Entity sang Response DTO
     }
 
-
+    @Transactional
     @Override
     public SachResponse themSach(SachRequest sachRequest) {
         // 1. Chuyển từ Request DTO sang Entity để chuẩn bị lưu vào DB
         Sach sachMoi = new Sach();
         sachMoi.setTenSach(sachRequest.getTenSach());
-        sachMoi.setGiaGoc(sachRequest.getGiaGoc());
+        sachMoi.setGia(sachRequest.getGia());
         sachMoi.setSoLuongTonKho(sachRequest.getSoLuongTonKho());
-        sachMoi.setPhanTramGiamGia(sachRequest.getPhanTramGiamGia());
         sachMoi.setTacGia(sachRequest.getTacGia());
         sachMoi.setMoTa(sachRequest.getMoTa());
         sachMoi.setHinhAnh(sachRequest.getHinhAnh());
@@ -62,6 +70,7 @@ public class SachServiceImpl implements ISachService {
 
     }
 
+    @Transactional
     @Override
     public SachResponse capNhatSach(Long id, SachUpdateRequest sachUpdateRequest) {
 
@@ -72,12 +81,10 @@ public class SachServiceImpl implements ISachService {
         // Cập nhật dữ liệu mới từ request vào entity cũ
         if (sachUpdateRequest.getTenSach() != null)
             sachCu.setTenSach(sachUpdateRequest.getTenSach());
-        if (sachUpdateRequest.getGiaGoc() != null)
-            sachCu.setGiaGoc(sachUpdateRequest.getGiaGoc());
+        if (sachUpdateRequest.getGia() != null)
+            sachCu.setGia(sachUpdateRequest.getGia());
         if (sachUpdateRequest.getTacGia() != null)
             sachCu.setTacGia(sachUpdateRequest.getTacGia());
-        if (sachUpdateRequest.getPhanTramGiamGia() != null)
-            sachCu.setPhanTramGiamGia(sachUpdateRequest.getPhanTramGiamGia());
         if (sachUpdateRequest.getSoLuongTonKho() != null)
             sachCu.setSoLuongTonKho(sachUpdateRequest.getSoLuongTonKho());
         if (sachUpdateRequest.getMoTa() != null)
@@ -94,29 +101,49 @@ public class SachServiceImpl implements ISachService {
         return toResponse(sachCapNhat);
     }
 
+    @Transactional
     @Override
     public boolean xoaSach(Long id) {
-        if (!sachRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Không tìm thấy sách để xóa với id: " + id);
-        }
-        sachRepository.deleteById(id);
+        // 1. Tối ưu: Dùng findById vừa lấy object 'sach', vừa check tồn tại và ném Exception
+        Sach sach = sachRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sách để xóa với id: " + id));
 
-        // Nếu KHÔNG tồn tại nữa (!) nghĩa là xóa thành công -> trả về true
-        return !sachRepository.existsById(id);
+        // 2. Hỏi ChiTietDonHangRepository xem sách này đã từng được bán chưa
+        boolean daCoTrongDonHang = chiTietDonHangRepository.existsBySachId(id);
+
+        if (daCoTrongDonHang) {
+            // Nếu ĐÃ có đơn -> Soft Delete (Ẩn khỏi hệ thống để bảo toàn lịch sử hóa đơn)
+            sach.setActive(false);
+            sachRepository.save(sach);
+        } else {
+            // Nếu CHƯA từng có ai mua -> Hard Delete (Xóa hẳn khỏi Database)
+            sachRepository.deleteById(id);
+        }
+
+        return true;
     }
 
 
     private SachResponse toResponse(Sach sach) {
         if (sach == null) return null;
-        BigDecimal giaSauGiam = tinhGiaSauGiam(sach.getGiaGoc(), sach.getPhanTramGiamGia());
-        return new SachResponse(sach, giaSauGiam); // ✅ gọn hơn, đủ field hơn
+        BigDecimal giaSauGiam = tinhGiaSauGiam(sach);
+        return new SachResponse(sach, giaSauGiam);
     }
 
-    private BigDecimal tinhGiaSauGiam(BigDecimal giaGoc, int phanTramGiamGia) {
-        return giaGoc
-                .multiply(BigDecimal.ONE.subtract(
-                        BigDecimal.valueOf(phanTramGiamGia).divide(BigDecimal.valueOf(100))))
-                .setScale(2, RoundingMode.HALF_UP); // ← thêm dòng này
+    @Override
+    public BigDecimal tinhGiaSauGiam(Sach sach) {
+        BigDecimal giaGoc = sach.getGia();
+        KhuyenMai km = sach.getKhuyenMai();
+        // NHÁNH 1: sách không thuộc chương trình nào -> giữ giá gốc
+        // NHÁNH 2: có chương trình NHƯNG đã hết hạn / bị admin tắt -> cũng giữ giá gốc
+        if (km == null || !km.isDangHieuLuc()) {
+            return giaGoc;
+        }
+
+        // NHÁNH 3: đang giảm thật
+        BigDecimal tiLeConLai = BigDecimal.valueOf(100 - km.getPhanTramGiam());
+        return giaGoc.multiply(tiLeConLai)
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
     }
 
 }

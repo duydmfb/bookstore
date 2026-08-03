@@ -21,9 +21,8 @@ public class SachRequest {
 
     private @NotBlank String tenSach;
     private @NotBlank String tacGia;
-    private @NotNull @DecimalMin("0.0") BigDecimal giaGoc;
+    private @NotNull @DecimalMin("0.0") BigDecimal gia;
     private String moTa;
-    private @Min(0) int phanTramGiamGia;
     private @Min(0) int soLuongTonKho;
     private  String hinhAnh;
 }

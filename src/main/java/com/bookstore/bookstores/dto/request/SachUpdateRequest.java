@@ -15,10 +15,9 @@ public class SachUpdateRequest {
 
     private  String tenSach;
     private  String tacGia;
-    private BigDecimal giaGoc;
+    private BigDecimal gia;
     private String moTa;
     private  String hinhAnh;
     private Boolean active;
     private Integer soLuongTonKho; // Integer thay int → có thể null
-    private Integer phanTramGiamGia;
 }

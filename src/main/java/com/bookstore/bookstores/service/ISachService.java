@@ -3,7 +3,9 @@ package com.bookstore.bookstores.service;
 import com.bookstore.bookstores.dto.request.SachRequest;
 import com.bookstore.bookstores.dto.request.SachUpdateRequest;
 import com.bookstore.bookstores.dto.response.SachResponse;
+import com.bookstore.bookstores.entity.Sach;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface ISachService {
@@ -22,4 +24,6 @@ public interface ISachService {
 
     // Xóa sách: Thay vì trả về Entity cũ, trả về boolean để xác nhận xóa thành công (hoặc void)
     boolean xoaSach(Long id);
+
+    BigDecimal tinhGiaSauGiam(Sach sach);
 }
