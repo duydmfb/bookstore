@@ -138,9 +138,6 @@ Repo riêng: [`duydmfb/bookstore-java`](https://github.com/duydmfb/bookstore-jav
 - [ ] Frontend lên Vercel
 - [ ] Thêm link demo vào README
 
-> **Ưu tiên CV:** deploy backend lên Render ngay sau khi `DonHangService`
-> chạy được — không đợi analytics / ETL / dashboard xong. Một API chạy thật
-> có sức nặng hơn repo nhiều tính năng chỉ chạy trên máy cá nhân.
 
 ---
 
@@ -157,9 +154,6 @@ Theo CQS: **query** dùng `lay...` / `tinh...` / `is...`;
 
 ### Nguyên tắc snapshot — xương sống của thiết kế đơn hàng
 
-> **Bảng luật trả lời "hôm nay tính thế nào".
-> Đơn hàng trả lời "hôm đó đã tính thế nào".
-> Cái sau không được phép đổi khi cái trước đổi.**
 
 Giá sách, phần trăm khuyến mãi, luật coupon đều **sẽ thay đổi**. Nếu đơn
 hàng đọc live từ các bảng đó thì hóa đơn cũ sẽ tự sửa quá khứ, hoặc không
